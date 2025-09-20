@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Modern CRUD — Replica (HTML/CSS/JS)</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1020; --muted:#9aa4b2; --accent:#6ee7b7; --danger:#ff6b6b; --glass: rgba(255,255,255,0.03);
+      --shadow: 0 6px 18px rgba(2,6,23,0.6);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg,#071021 0%, #071726 60%); color:#e6eef6; -webkit-font-smoothing:antialiased; padding:36px;}
+    .container{max-width:1100px;margin:0 auto}
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#60a5fa);display:flex;align-items:center;justify-content:center;color:#012; font-weight:700}
+    h1{font-size:18px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    .card{background:linear-gradient(180deg,var(--card), rgba(255,255,255,0.02));border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+
+    .controls{display:flex;gap:12px;align-items:center}
+    .search{display:flex;align-items:center;background:var(--glass);padding:10px;border-radius:10px;gap:8px}
+    .search input{background:transparent;border:0;color:inherit;outline:0;width:220px}
+    .btn{background:linear-gradient(90deg,#1f2937,#111827);border:1px solid rgba(255,255,255,0.04);padding:9px 14px;border-radius:10px;color:var(--accent);cursor:pointer}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px dashed rgba(255,255,255,0.04)}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#60a5fa);color:#042; border:none}
+
+    .table-wrap{margin-top:18px;overflow:auto}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:12px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03)}
+    th{color:var(--muted);font-weight:600;cursor:pointer;user-select:none}
+    tr:hover td{background:rgba(255,255,255,0.01)}
+
+    .chip{display:inline-flex;align-items:center;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.02);font-size:13px}
+    .actions{display:flex;gap:8px}
+    .icon{width:36px;height:36px;border-radius:8px;display:inline-grid;place-items:center;background:rgba(255,255,255,0.02)}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px}
+    .modal{width:720px;max-width:95%;background:linear-gradient(180deg,#051224,#06162a);border-radius:12px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=text], input[type=email], select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+
+    .pagination{display:flex;gap:8px;align-items:center;margin-top:12px}
+    .pager{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer}
+
+    /* responsive */
+    @media (max-width:700px){.form-grid{grid-template-columns:1fr}.controls{flex-direction:column;align-items:stretch}.search input{width:100%}}
+
+    /* subtle utilities */
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">MC</div>
+        <div>
+          <h1>Modern CRUD — Replica</h1>
+          <p class="lead">A single-file HTML/CSS/JS CRUD app using localStorage (create, read, update, delete)</p>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="search card" style="padding:8px 10px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"></path><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6"/></svg>
+          <input id="search" placeholder="Search name, email or role...">
+        </div>
+        <button id="exportBtn" class="btn ghost">Export JSON</button>
+        <button id="addBtn" class="btn primary">+ Add New</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="table-wrap" id="tableWrap">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th data-key="name">Name ▾</th>
+              <th data-key="email">Email</th>
+              <th data-key="role">Role</th>
+              <th style="width:150px">Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+        <div class="muted">Showing <span id="count">0</span> entries</div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Modal -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modalTitle">Add user</h3>
+      <div style="margin-top:8px">
+        <label for="name">Full name</label>
+        <input id="name" type="text" placeholder="e.g. Ananya Rao">
+      </div>
+      <div style="margin-top:8px" class="form-grid">
+        <div>
+          <label for="email">Email</label>
+          <input id="email" type="email" placeholder="e.g. you@domain.com">
+        </div>
+        <div>
+          <label for="role">Role</label>
+          <select id="role">
+            <option value="Student">Student</option>
+            <option value="Developer">Developer</option>
+            <option value="Designer">Designer</option>
+            <option value="Manager">Manager</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelBtn" class="btn ghost">Cancel</button>
+        <button id="saveBtn" class="btn primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Single-file CRUD app using localStorage
+    const STORAGE_KEY = 'modern_crud_data_v1'
+    let data = []
+    let editId = null
+    let sortKey = 'name'
+    let sortDir = 1
+    let page = 1, pageSize = 6
+
+    // DOM refs
+    const tbody = document.querySelector('#dataTable tbody')
+    const countEl = document.getElementById('count')
+    const searchInput = document.getElementById('search')
+    const modal = document.getElementById('modalBackdrop')
+    const modalTitle = document.getElementById('modalTitle')
+    const nameInput = document.getElementById('name')
+    const emailInput = document.getElementById('email')
+    const roleInput = document.getElementById('role')
+    const saveBtn = document.getElementById('saveBtn')
+    const cancelBtn = document.getElementById('cancelBtn')
+    const addBtn = document.getElementById('addBtn')
+    const exportBtn = document.getElementById('exportBtn')
+    const pagination = document.getElementById('pagination')
+
+    // init
+    function uid(){return Math.random().toString(36).slice(2,9)}
+    function load(){
+      try{data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || []}catch(e){data = []}
+      if(!data.length){ seed() }
+    }
+    function seed(){
+      data = [
+        {id:uid(), name:'Asha Verma', email:'asha.verma@example.com', role:'Student'},
+        {id:uid(), name:'Rohan Mehta', email:'rohan.m@example.com', role:'Developer'},
+        {id:uid(), name:'Sana Iqbal', email:'sana.iqbal@example.com', role:'Designer'},
+        {id:uid(), name:'Vikram Singh', email:'vikram.s@example.com', role:'Manager'},
+        {id:uid(), name:'Neha Rao', email:'neha.rao@example.com', role:'Developer'},
+        {id:uid(), name:'Arjun Kumar', email:'arjun.k@example.com', role:'Student'},
+        {id:uid(), name:'Priya Das', email:'priya.d@example.com', role:'Designer'},
+        {id:uid(), name:'Karan Patel', email:'karan.p@example.com', role:'Developer'}
+      ]
+      save()
+    }
+    function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)) }
+
+    function openModal(mode='add', item=null){
+      modal.style.display = 'flex'
+      if(mode==='add'){ modalTitle.textContent='Add new entry'; nameInput.value=''; emailInput.value=''; roleInput.value='Student'; editId=null }
+      else { modalTitle.textContent='Edit entry'; nameInput.value=item.name; emailInput.value=item.email; roleInput.value=item.role; editId=item.id }
+      nameInput.focus()
+    }
+    function closeModal(){ modal.style.display='none'; editId=null }
+
+    addBtn.addEventListener('click',()=>openModal())
+    cancelBtn.addEventListener('click',closeModal)
+    modal.addEventListener('click',(e)=>{ if(e.target===modal) closeModal() })
+
+    saveBtn.addEventListener('click',()=>{
+      const name = nameInput.value.trim(); const email = emailInput.value.trim(); const role = roleInput.value
+      if(!name || !email){ alert('Please enter name & email'); return }
+      if(editId){ // update
+        const idx = data.findIndex(d=>d.id===editId)
+        if(idx>-1){ data[idx].name=name; data[idx].email=email; data[idx].role=role }
+      } else { data.unshift({id:uid(), name, email, role}) }
+      save(); closeModal(); render()
+    })
+
+    function render(){
+      const q = searchInput.value.trim().toLowerCase()
+      let filtered = data.filter(d=>{
+        if(!q) return true
+        return d.name.toLowerCase().includes(q) || d.email.toLowerCase().includes(q) || d.role.toLowerCase().includes(q)
+      })
+      // sort
+      filtered.sort((a,b)=>{
+        const A = (a[sortKey] || '').toLowerCase(); const B = (b[sortKey] || '').toLowerCase()
+        if(A<B) return -1*sortDir; if(A>B) return 1*sortDir; return 0
+      })
+
+      // pagination
+      const total = filtered.length
+      const pages = Math.max(1, Math.ceil(total / pageSize))
+      if(page>pages) page=pages
+      const start = (page-1)*pageSize
+      const pageItems = filtered.slice(start, start+pageSize)
+
+      // render rows
+      tbody.innerHTML=''
+      pageItems.forEach(item=>{
+        const tr = document.createElement('tr')
+        tr.innerHTML = `
+          <td>
+            <div style="display:flex;gap:12px;align-items:center">
+              <div class="icon">${item.name.split(' ').map(n=>n[0]).slice(0,2).join('')}</div>
+              <div>
+                <div style="font-weight:600">${escapeHtml(item.name)}</div>
+                <div class="muted small">${escapeHtml(item.email)}</div>
+              </div>
+            </div>
+          </td>
+          <td>${escapeHtml(item.email)}</td>
+          <td><div class="chip">${escapeHtml(item.role)}</div></td>
+          <td>
+            <div class="actions">
+              <button class="btn" data-action="edit" data-id="${item.id}">Edit</button>
+              <button class="btn ghost" data-action="delete" data-id="${item.id}">Delete</button>
+            </div>
+          </td>
+        `
+        tbody.appendChild(tr)
+      })
+
+      countEl.textContent = total
+      renderPager(pages)
+    }
+
+    function renderPager(pages){
+      pagination.innerHTML=''
+      const make = (label,cb,disabled)=>{
+        const el = document.createElement('div'); el.className='pager'; el.textContent = label; if(disabled) el.style.opacity=0.4; else el.addEventListener('click',cb); return el
+      }
+      pagination.appendChild(make('‹ Prev', ()=>{ if(page>1){ page--; render() } }, page===1))
+      for(let p=1;p<=pages;p++){
+        const el = make(p, ()=>{ page=p; render() }, false)
+        if(p===page) el.style.border='1px solid rgba(255,255,255,0.06)'
+        pagination.appendChild(el)
+      }
+      pagination.appendChild(make('Next ›', ()=>{ if(page<pages){ page++; render() } }, page===pages))
+    }
+
+    // event delegation for edit/delete
+    tbody.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return
+      const id = btn.dataset.id
+      const action = btn.dataset.action
+      if(action==='edit'){
+        const item = data.find(d=>d.id===id); if(item) openModal('edit', item)
+      } else if(action==='delete'){
+        if(confirm('Delete this entry?')){ data = data.filter(d=>d.id!==id); save(); render() }
+      }
+    })
+
+    // search
+    searchInput.addEventListener('input', ()=>{ page=1; render() })
+
+    // table headers sort
+    document.querySelectorAll('#dataTable th[data-key]').forEach(th=>{
+      th.addEventListener('click', ()=>{
+        const k = th.dataset.key
+        if(sortKey===k) sortDir *= -1; else { sortKey=k; sortDir=1 }
+        document.querySelectorAll('#dataTable th').forEach(h=>{ if(h.dataset.key) h.textContent = h.dataset.key.charAt(0).toUpperCase()+h.dataset.key.slice(1) })
+        th.textContent = th.dataset.key.charAt(0).toUpperCase()+th.dataset.key.slice(1) + (sortDir===1 ? ' ▾' : ' ▴')
+        render()
+      })
+    })
+
+    // export JSON
+    exportBtn.addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'})
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a'); a.href=url; a.download='modern_crud_data.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url)
+    })
+
+    // small helper
+    function escapeHtml(s){ return (s+'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }
+
+    // init load and render
+    load(); render()
+
+    // expose for debug
+    window.__modern_crud = {data, render, save}
+  </script>
+</body>
+</html>
